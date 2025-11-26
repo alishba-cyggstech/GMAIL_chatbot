@@ -4,12 +4,10 @@ from openai import OpenAI
 import json
 import re
 
-# Load API key
 load_dotenv()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
 
-# Intent Classification
 def intent_extraction(query, history):
     prompt = f"""
     Given the user’s latest message and the full conversation history, determine which of the following intents best describes the user’s need of this query:
@@ -58,4 +56,4 @@ if __name__ == "__main__":
         {"role": "assistant", "content": "32 units are currently not active."}
     ]
     result = intent_extraction(query, history)
-    print(result)  # Output: {'intent': 'general_inquiry'}
+    print(result)  

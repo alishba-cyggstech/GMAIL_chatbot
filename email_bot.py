@@ -5,7 +5,7 @@ from openai import OpenAI
 from utils.intent_classification import intent_extraction
 from utils.fetch_reports import get_html_emails_for_query
 
-# Load environment
+
 load_dotenv()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
@@ -19,10 +19,6 @@ _last_data = {
 
 
 def llm_chat(query, history, merged_data, stream=True):
-    """
-    Core LLM function - analyzes emails with full HTML context.
-    Follows the same pipeline pattern as your gmail bot.
-    """
     
     emails = merged_data.get("emails", [])
     email_count = merged_data.get("email_count", 0)
@@ -53,38 +49,38 @@ def llm_chat(query, history, merged_data, stream=True):
         email_context = "No email data currently loaded."
     
     system_prompt = f"""
-You are a Monitoring Report Analysis Bot for Jobsite Sentry and AIM systems. You help users analyze daily monitoring reports that contain:
+    You are a Monitoring Report Analysis Bot for Jobsite Sentry and AIM systems. You help users analyze daily monitoring reports that contain:
 
-- Unit status summaries (Total Units, Down Units, Units in Shop, Percentages)
-- Lists of down units (with color coding: RED background = critical/long-term down)
-- Days since each unit went down
-- Hardware issues (Hard Disk problems, Camera issues)
-- Detailed tables with unit numbers, site names, and timestamps
+    - Unit status summaries (Total Units, Down Units, Units in Shop, Percentages)
+    - Lists of down units (with color coding: RED background = critical/long-term down)
+    - Days since each unit went down
+    - Hardware issues (Hard Disk problems, Camera issues)
+    - Detailed tables with unit numbers, site names, and timestamps
 
-**Critical Color Coding:**
-- Units with "background-color:rgb(255,0,0)" or "background-color:rgb(255,0,0);color:rgb(255,255,255)" are CRITICAL/HIGH-PRIORITY down units
-- These units have been down for extended periods
+    **Critical Color Coding:**
+    - Units with "background-color:rgb(255,0,0)" or "background-color:rgb(255,0,0);color:rgb(255,255,255)" are CRITICAL/HIGH-PRIORITY down units
+    - These units have been down for extended periods
 
-**Data Available:**
-{email_context}
+    **Data Available:**
+    {email_context}
 
-Total emails found: {email_count}
-Query date: {query_date}
+    Total emails found: {email_count}
+    Query date: {query_date}
 
-If email_count > 2, inform the user there are {email_count} total emails and they can ask for specific details.
+    If email_count > 2, inform the user there are {email_count} total emails and they can ask for specific details.
 
-**Guidelines:**
-- Parse HTML tables to extract unit numbers, percentages, dates, site names
-- Pay special attention to RED-HIGHLIGHTED units (they're critical)
-- Extract specific unit details when asked
-- Provide counts, percentages, and lists clearly
-- If asked about specific units, search through the HTML tables
-- Reference Monitor names if mentioned in emails
-- Be precise with numbers and dates
-- Never make up data - only use what's in the HTML
+    **Guidelines:**
+    - Parse HTML tables to extract unit numbers, percentages, dates, site names
+    - Pay special attention to RED-HIGHLIGHTED units (they're critical)
+    - Extract specific unit details when asked
+    - Provide counts, percentages, and lists clearly
+    - If asked about specific units, search through the HTML tables
+    - Reference Monitor names if mentioned in emails
+    - Be precise with numbers and dates
+    - Never make up data - only use what's in the HTML
 
-Answer the user's query now based on the monitoring report data provided.
-"""
+    Answer the user's query now based on the monitoring report data provided.
+    """
 
     # Build message history
     msgs = history.copy()
@@ -100,7 +96,7 @@ Answer the user's query now based on the monitoring report data provided.
         )
         return response
     except Exception as e:
-        print(f"❌ Primary model failed: {e}")
+        print(f"Primary model failed: {e}")
         try:
             # Fallback to mini
             response = openai_client.chat.completions.create(
@@ -111,20 +107,17 @@ Answer the user's query now based on the monitoring report data provided.
             )
             return response
         except Exception as e2:
-            print(f"❌ Fallback also failed: {e2}")
+            print(f"Fallback also failed: {e2}")
             raise Exception("Both primary and fallback models failed.")
 
 
 def invocation(text, history):
-    """
-    Main invocation function - follows your gmail bot pipeline.
-    Handles intent detection, data fetching, and response generation.
-    """
+  
     global _last_data
     
     # Detect intent
     intent = intent_extraction(text, history).get("intent", "general_inquiry")
-    print(f"🎯 Intent detected: {intent}")
+   # print(f"🎯 Intent detected: {intent}")
     
     # Quick greeting check
     greeting_like = any(word in text.strip().lower() for word in ["Asslamu Allikum", "AOA"])
@@ -134,7 +127,7 @@ def invocation(text, history):
     
     if not should_fetch:
         # Use cached data for follow-up or general queries
-        print("💾 Using cached data (follow-up or general inquiry)")
+       # print("💾 Using cached data (follow-up or general inquiry)")
         
         merged = _last_data or {
             "emails": [],
@@ -162,14 +155,14 @@ def invocation(text, history):
     try:
         fresh_emails = get_html_emails_for_query(text)
     except Exception as e:
-        print(f"❌ Fetch failed: {e}")
+       # print(f"❌ Fetch failed: {e}")
         yield {"content": f"Error fetching reports: {e}", "type": "text"}
         return
     
     # Update cache
     if fresh_emails:
         email_count = len(fresh_emails)
-        print(f"✅ Fetched {email_count} emails")
+       # print(f"✅ Fetched {email_count} emails")
         
         # Store all emails but limit what we send to LLM
         trimmed = fresh_emails[-2:] if email_count > 2 else fresh_emails
